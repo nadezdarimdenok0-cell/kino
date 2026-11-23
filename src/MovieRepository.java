@@ -83,5 +83,43 @@ public class MovieRepository {
             m.markWatched(rs.getInt("rating"), LocalDate.parse(rs.getString("watched_date")));
         }
         return m;
+
+    }    // итоги месяца, yearMonth в формате "2026-11"
+    public record MonthStats(int count, double avgRating, String bestTitle, int bestRating) {}
+
+    public MonthStats monthStats(String yearMonth) throws SQLException {
+        String like = yearMonth + "%";
+        int count = 0;
+        double avg = 0;
+        String best = null;
+        int bestRating = 0;
+
+        try (Connection c = DriverManager.getConnection(URL)) {
+            String sql1 = "SELECT COUNT(*), AVG(rating) FROM movies "
+                    + "WHERE watched = 1 AND watched_date LIKE ?";
+            try (PreparedStatement ps = c.prepareStatement(sql1)) {
+                ps.setString(1, like);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        count = rs.getInt(1);
+                        avg = rs.getDouble(2);
+                    }
+                }
+            }
+
+            String sql2 = "SELECT title, rating FROM movies "
+                    + "WHERE watched = 1 AND watched_date LIKE ? "
+                    + "ORDER BY rating DESC, title LIMIT 1";
+            try (PreparedStatement ps = c.prepareStatement(sql2)) {
+                ps.setString(1, like);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        best = rs.getString(1);
+                        bestRating = rs.getInt(2);
+                    }
+                }
+            }
+        }
+        return new MonthStats(count, avg, best, bestRating);
     }
 }
