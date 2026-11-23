@@ -1,11 +1,20 @@
-import java.time.LocalDate;
+import java.util.List;
 
 public class Main {
-    public static void main(String[] args) {
-        Movie m = new Movie("Амели", "комедия", 2001, 122,
-                "Девушка из Парижа тайно делает людей счастливее", true);
-        System.out.println(m);
-        m.markWatched(9, LocalDate.now());
-        System.out.println("Оценка: " + m.getRating());
+    public static void main(String[] args) throws Exception {
+        MovieRepository repo = new MovieRepository();
+
+        List<Movie> all = repo.findUnwatched();
+        System.out.println("Непросмотренных фильмов: " + all.size());
+
+        System.out.println("--- Поиск: потерял жену ---");
+        for (Movie m : SmartSearch.search(all, "бокс отец дочь")) {
+            System.out.println(m);
+        }
+
+        System.out.println("--- Поиск: пчелиные чулки ---");
+        for (Movie m : SmartSearch.search(all, "пчелиные чулки")) {
+            System.out.println(m);
+        }
     }
 }

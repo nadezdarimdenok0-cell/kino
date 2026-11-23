@@ -12,6 +12,7 @@
         private boolean watched;     // посмотрен или нет
         private int rating;          // оценка 1-10 (0 = ещё нет)
         private LocalDate watchedDate; // когда посмотрела
+        private int id; // номер фильма в бд
 
         public Movie(String title, String genre, int year, int duration,
                      String description, boolean light) {
@@ -41,6 +42,8 @@
         public boolean isWatched() { return watched; }
         public int getRating() { return rating; }
         public LocalDate getWatchedDate() { return watchedDate; }
+        public int getId() { return id; }
+        public void setId(int id) { this.id = id; }
 
         @Override
         public String toString() {
