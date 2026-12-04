@@ -67,12 +67,35 @@ public class SmartSearch {
     }
 
     // есть ли среди слов фильма слово, начинающееся с одного из вариантов
+    // (допускается одна опечатка)
     private static boolean matches(List<String> words, List<String> variants) {
         for (String w : words) {
             for (String v : variants) {
                 if (w.startsWith(v)) return true;
+                if (v.length() >= 4 && w.length() >= v.length()) {
+                    String prefix = w.substring(0, v.length());
+                    if (levenshtein(prefix, v) <= 1) return true;
+                }
             }
         }
         return false;
+    }
+
+    // сколько правок (замена, вставка, удаление буквы) отделяет одно слово от другого
+    private static int levenshtein(String a, String b) {
+        int[] prev = new int[b.length() + 1];
+        int[] curr = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            curr[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                curr[j] = Math.min(Math.min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+            }
+            int[] t = prev;
+            prev = curr;
+            curr = t;
+        }
+        return prev[b.length()];
     }
 }
