@@ -1,5 +1,4 @@
-
-    import java.time.LocalDate;
+import java.time.LocalDate;
 
     public class Movie {
         private String title;        // название

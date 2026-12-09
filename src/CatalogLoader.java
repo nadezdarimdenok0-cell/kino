@@ -25,7 +25,6 @@ public class CatalogLoader {
 
             c.setAutoCommit(false);
 
-            // с индекса 1, потому что строка 0 это заголовок
             for (int i = 1; i < lines.size(); i++) {
                 String line = lines.get(i).trim();
                 if (line.isEmpty()) continue;
@@ -45,7 +44,6 @@ public class CatalogLoader {
                     String description = p[4].trim();
                     int light = p[5].trim().equals("лёгкое") ? 1 : 0;
 
-                    // сначала пробуем обновить существующий фильм
                     upd.setString(1, genre);
                     upd.setInt(2, year);
                     upd.setInt(3, duration);

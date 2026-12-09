@@ -37,13 +37,13 @@ public class Tracker {
         repo.markWatched(m.getId(), rating, LocalDate.now());
         System.out.println("Готово! «" + m.getTitle() + "» теперь в просмотренных.");
 
-        // статистика за текущий месяц
+        // статистика за текущий месяц (первые 7 символов даты, например "2026-12")
         String month = LocalDate.now().toString().substring(0, 7);
-        MovieRepository.MonthStats s = repo.monthStats(month);
+        MonthStats s = repo.monthStats(month);
         System.out.println();
         System.out.println("Статистика за " + month + ":");
-        System.out.println("Просмотрено фильмов: " + s.count());
-        System.out.printf("Средняя оценка: %.1f%n", s.avgRating());
-        System.out.println("Лучший фильм месяца: " + s.bestTitle() + " (" + s.bestRating() + "/10)");
+        System.out.println("Просмотрено фильмов: " + s.getCount());
+        System.out.printf("Средняя оценка: %.1f%n", s.getAvgRating());
+        System.out.println("Лучший фильм месяца: " + s.getBestTitle() + " (" + s.getBestRating() + "/10)");
     }
 }

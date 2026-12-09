@@ -6,30 +6,47 @@ public class Survey {
         Scanner in = new Scanner(System.in);
         MovieRepository repo = new MovieRepository();
 
+        // вопрос 1: время
         System.out.println("Сколько у тебя времени?");
         System.out.println("1 - до 1,5 часов, 2 - до 2 часов, 3 - неважно");
         int t = in.nextInt();
-        int maxMinutes = (t == 1) ? 90 : (t == 2) ? 120 : 0;
+        int maxMinutes = 0;
+        if (t == 1) {
+            maxMinutes = 90;
+        } else if (t == 2) {
+            maxMinutes = 120;
+        }
 
+        // вопрос 2: жанр
         System.out.println("Какой жанр?");
         System.out.println("1 - комедия, 2 - драма, 3 - фантастика, 4 - ужасы, 5 - любой");
         int g = in.nextInt();
-        String genre = switch (g) {
-            case 1 -> "комедия";
-            case 2 -> "драма";
-            case 3 -> "фантастика";
-            case 4 -> "ужасы";
-            default -> null;
-        };
+        String genre = null;
+        if (g == 1) {
+            genre = "комедия";
+        } else if (g == 2) {
+            genre = "драма";
+        } else if (g == 3) {
+            genre = "фантастика";
+        } else if (g == 4) {
+            genre = "ужасы";
+        }
 
+        // вопрос 3: лёгкое или серьёзное
         System.out.println("Какое кино хочется?");
         System.out.println("1 - лёгкое, 2 - серьёзное, 3 - всё равно");
         int l = in.nextInt();
-        Boolean light = (l == 1) ? Boolean.TRUE : (l == 2) ? Boolean.FALSE : null;
+        Boolean light = null;
+        if (l == 1) {
+            light = true;
+        } else if (l == 2) {
+            light = false;
+        }
 
         List<Movie> found = repo.findForEvening(maxMinutes, genre, light);
         String note = "";
 
+        // если ничего не нашли, по очереди смягчаем условия
         if (found.isEmpty() && light != null) {
             found = repo.findForEvening(maxMinutes, genre, null);
             note = "Точного совпадения нет. Показываю без учёта «лёгкое или серьёзное»:";
@@ -44,9 +61,11 @@ public class Survey {
         }
 
         if (found.isEmpty()) {
-            System.out.println("Все фильмы в каталоге просмотрен1ы");
+            System.out.println("Все фильмы в каталоге просмотрены");
         } else {
-            if (!note.isEmpty()) System.out.println(note);
+            if (!note.isEmpty()) {
+                System.out.println(note);
+            }
             System.out.println("Подходящие фильмы (" + found.size() + "):");
             for (Movie m : found) {
                 System.out.println(" - " + m);
