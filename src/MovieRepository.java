@@ -8,6 +8,32 @@ import java.util.Map;
 public class MovieRepository {
     private static final String URL = "jdbc:sqlite:kino.db";
 
+    // проверка и добавление столбца Посмотреть позже
+    public MovieRepository() {
+        try (Connection c = DriverManager.getConnection(URL);
+             Statement st = c.createStatement()) {
+
+            boolean exists = false;
+
+            try (ResultSet rs = st.executeQuery("PRAGMA table_info(movies)")) {
+                while (rs.next()) {
+                    if ("watch_later".equals(rs.getString("name"))) {
+                        exists = true;
+                    }
+                }
+            }
+
+            if (!exists) {
+                st.executeUpdate(
+                        "ALTER TABLE movies ADD COLUMN watch_later INTEGER NOT NULL DEFAULT 0"
+                );
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Ошибка при обновлении базы данных", e);
+        }
+    }
+
     // добавить фильм
     public void addMovie(Movie m) throws SQLException {
         String sql = "INSERT INTO movies (title, genre, year, duration, description, light) "
@@ -38,6 +64,45 @@ public class MovieRepository {
         return result;
     }
 
+
+    // добавить фильм в список Посмотреть позже
+    public void addToWatchLater(int id) throws SQLException {
+        String sql = "UPDATE movies SET watch_later = 1 WHERE id = ? AND watched = 0";
+
+        try (Connection c = DriverManager.getConnection(URL);
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        }
+    }
+
+    // удалить фильм из списка Посмотреть позже
+    public void removeFromWatchLater(int id) throws SQLException {
+        String sql = "UPDATE movies SET watch_later = 0 WHERE id = ?";
+
+        try (Connection c = DriverManager.getConnection(URL);
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        }
+    }
+
+    // получить фильмы из списка Посмотреть позже
+    public List<Movie> findWatchLater() throws SQLException {
+        List<Movie> result = new ArrayList<>();
+        String sql = "SELECT * FROM movies WHERE watch_later = 1 AND watched = 0 ORDER BY title";
+
+        try (Connection c = DriverManager.getConnection(URL);
+             Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                result.add(fromRow(rs));
+            }
+        }
+        return result;
+    }
+
+
     // подбор для опроса: время, жанр, лёгкое или серьёзное
     public List<Movie> findForEvening(int maxMinutes, String genre, Boolean light) throws SQLException {
         String sql = "SELECT * FROM movies WHERE watched = 0";
@@ -56,7 +121,6 @@ public class MovieRepository {
         try (Connection c = DriverManager.getConnection(URL);
              PreparedStatement ps = c.prepareStatement(sql)) {
 
-            // подставляем значения вместо знаков ? в том же порядке
             int n = 1;
             if (maxMinutes > 0) {
                 ps.setInt(n, maxMinutes);
@@ -99,8 +163,7 @@ public class MovieRepository {
 
     // отметить просмотренным
     public void markWatched(int id, int rating, LocalDate date) throws SQLException {
-        String sql = "UPDATE movies SET watched = 1, rating = ?, watched_date = ? WHERE id = ?";
-        try (Connection c = DriverManager.getConnection(URL);
+        String sql = "UPDATE movies SET watched = 1, rating = ?, watched_date = ?, watch_later = 0 WHERE id = ?";        try (Connection c = DriverManager.getConnection(URL);
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, rating);
             ps.setString(2, date.toString());
@@ -203,6 +266,7 @@ public class MovieRepository {
                 rs.getInt("year"), rs.getInt("duration"),
                 rs.getString("description"), rs.getInt("light") == 1);
         m.setId(rs.getInt("id"));
+        m.setWatchLater(rs.getInt("watch_later") == 1);
         if (rs.getInt("watched") == 1) {
             m.markWatched(rs.getInt("rating"), LocalDate.parse(rs.getString("watched_date")));
         }

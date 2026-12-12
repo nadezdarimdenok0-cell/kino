@@ -52,14 +52,16 @@ public class MainWindow extends JFrame {
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Каталог", buildCatalogTab());
         tabs.addTab("Что смотреть сегодня", buildPickTab());
+        tabs.addTab("Посмотреть позже", buildWatchLaterTab());
         tabs.addTab("Просмотренные", buildWatchedTab());
         tabs.addTab("Статистика", buildStatsTab());
 
         // при переходе на вкладку обновляем её содержимое
         tabs.addChangeListener(e -> {
             int i = tabs.getSelectedIndex();
-            if (i == 2) loadWatched();
-            if (i == 3) showStats();
+            if (i == 2) loadWatchLater();
+            if (i == 3) loadWatched();
+            if (i == 4) showStats();
         });
 
         JLabel title = new JLabel("КиноВечер  ·  твой личный кинодневник", SwingConstants.CENTER);
@@ -92,6 +94,14 @@ public class MainWindow extends JFrame {
 
         JButton watchedBtn = new JButton("Отметить просмотренным");
 
+        JButton laterBtn = new JButton("Посмотреть позже");
+
+        laterBtn.addActionListener(e -> {
+            if (addToWatchLater(catalogTable, catalogShown)) {
+                loadWatchLater();
+            }
+        });
+
         // что делают кнопки
         searchBtn.addActionListener(e -> searchCatalog());
         searchField.addActionListener(e -> searchCatalog());
@@ -107,10 +117,13 @@ public class MainWindow extends JFrame {
         catalogTable.getSelectionModel().addListSelectionListener(e -> {
             showDescription(catalogTable, catalogDesc, catalogShown);
         });
-
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(top, BorderLayout.NORTH);
-        panel.add(listWithDescription(catalogTable, catalogDesc, watchedBtn), BorderLayout.CENTER);
+        JPanel bottomButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
+        bottomButtons.add(laterBtn);
+        bottomButtons.add(watchedBtn);
+
+        panel.add(listWithDescription(catalogTable, catalogDesc, bottomButtons), BorderLayout.CENTER);
         return panel;
     }
 
@@ -163,6 +176,13 @@ public class MainWindow extends JFrame {
         top.add(pickNote, BorderLayout.SOUTH);
 
         JButton watchedBtn = new JButton("Отметить просмотренным");
+        JButton laterBtn = new JButton("Посмотреть позже");
+
+        laterBtn.addActionListener(e -> {
+            if (addToWatchLater(pickTable, pickShown)) {
+                loadWatchLater();
+            }
+        });
         watchedBtn.addActionListener(e -> {
             if (markWatched(pickTable, pickShown)) {
                 pick();
@@ -174,8 +194,11 @@ public class MainWindow extends JFrame {
 
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(top, BorderLayout.NORTH);
-        panel.add(listWithDescription(pickTable, pickDesc, watchedBtn), BorderLayout.CENTER);
-        return panel;
+        JPanel bottomButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
+        bottomButtons.add(laterBtn);
+        bottomButtons.add(watchedBtn);
+
+        panel.add(listWithDescription(pickTable, pickDesc, bottomButtons), BorderLayout.CENTER);        return panel;
     }
 
     private void pick() {
@@ -227,6 +250,91 @@ public class MainWindow extends JFrame {
         }
     }
 
+    // вкладка Посмотреть позже
+    private JPanel buildWatchLaterTab() {
+        JButton removeBtn = new JButton("Удалить из списка");
+        JButton watchedBtn = new JButton("Отметить просмотренным");
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
+        buttons.add(removeBtn);
+        buttons.add(watchedBtn);
+
+        // удалить фильм из списка
+        removeBtn.addActionListener(e -> {
+            int row = watchLaterTable.getSelectedRow();
+
+            if (row < 0 || row >= watchLaterShown.size()) {
+                JOptionPane.showMessageDialog(this, "Сначала выберите фильм.");
+                return;
+            }
+
+            try {
+                Movie m = watchLaterShown.get(row);
+                repo.removeFromWatchLater(m.getId());
+                loadWatchLater();
+            } catch (Exception ex) {
+                error(ex);
+            }
+        });
+
+        // отметить фильм просмотренным
+        watchedBtn.addActionListener(e -> {
+            if (markWatched(watchLaterTable, watchLaterShown)) {
+                loadWatchLater();
+                loadWatched();
+                searchCatalog();
+            }
+        });
+
+        watchLaterTable.getSelectionModel().addListSelectionListener(e ->
+                showDescription(watchLaterTable, watchLaterDesc, watchLaterShown)
+        );
+
+        JPanel bottom = new JPanel(new BorderLayout(8, 8));
+        bottom.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
+        bottom.add(new JScrollPane(watchLaterDesc), BorderLayout.CENTER);
+        bottom.add(buttons, BorderLayout.SOUTH);
+
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JScrollPane(watchLaterTable), BorderLayout.CENTER);
+        panel.add(bottom, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    // добавить фильм в список Посмотреть позже
+    private boolean addToWatchLater(JTable table, List<Movie> list) {
+        int row = table.getSelectedRow();
+
+        if (row < 0 || row >= list.size()) {
+            JOptionPane.showMessageDialog(this, "Сначала выберите фильм");
+            return false;
+        }
+
+        try {
+            Movie m = list.get(row);
+            repo.addToWatchLater(m.getId());
+
+            JOptionPane.showMessageDialog(this,
+                    "Фильм добавлен в список «Посмотреть позже»");
+            return true;
+        } catch (Exception ex) {
+            error(ex);
+            return false;
+        }
+    }
+
+    // загрузить фильмы из списка Посмотреть позже
+    private void loadWatchLater() {
+        try {
+            watchLaterShown = repo.findWatchLater();
+            fillRows(watchLaterModel, watchLaterShown);
+            watchLaterDesc.setText("");
+        } catch (Exception ex) {
+            error(ex);
+        }
+    }
+
     //Просмотренные
     private JPanel buildWatchedTab() {
         JPanel panel = new JPanel(new BorderLayout());
@@ -245,6 +353,15 @@ public class MainWindow extends JFrame {
             error(ex);
         }
     }
+
+
+    // вкладка Посмотреть позже
+    private DefaultTableModel watchLaterModel =
+            newModel("Название", "Год", "Жанр", "Минуты");
+    private JTable watchLaterTable = newTable(watchLaterModel);
+    private JTextArea watchLaterDesc = newDesc();
+    private List<Movie> watchLaterShown = new ArrayList<>();
+
 
     //Статистика
     private JPanel buildStatsTab() {
@@ -426,15 +543,12 @@ public class MainWindow extends JFrame {
     }
 
     // таблица со списком + поле описания + кнопка снизу
-    private JPanel listWithDescription(JTable table, JTextArea area, JButton button) {
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.getColumnModel().getColumn(0).setPreferredWidth(360);
+    private JPanel listWithDescription(JTable table, JTextArea area, JPanel buttons) {        table.getColumnModel().getColumn(0).setPreferredWidth(360);
 
         JPanel bottom = new JPanel(new BorderLayout(8, 8));
         bottom.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
         bottom.add(new JScrollPane(area), BorderLayout.CENTER);
-        bottom.add(button, BorderLayout.SOUTH);
-
+        bottom.add(buttons, BorderLayout.SOUTH);
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
         panel.add(bottom, BorderLayout.SOUTH);
