@@ -11,6 +11,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.awt.Image;
+import javax.swing.ImageIcon;
 
 public class MainWindow extends JFrame {
     private MovieRepository repo = new MovieRepository();
@@ -21,6 +23,7 @@ public class MainWindow extends JFrame {
     private JTextArea catalogDesc = newDesc();
     private JTextField searchField = new JTextField();
     private List<Movie> catalogShown = new ArrayList<>();
+    private JLabel catalogPoster = new JLabel();
 
     // вкладка «Что смотреть сегодня»
     private JComboBox<String> timeBox =
@@ -528,10 +531,46 @@ public class MainWindow extends JFrame {
     // показывает описание выбранного фильма
     private void showDescription(JTable table, JTextArea area, List<Movie> list) {
         int r = table.getSelectedRow();
+
         if (r >= 0 && r < list.size()) {
-            area.setText(list.get(r).getDescription());
+            Movie movie = list.get(r);
+
+            area.setText(movie.getDescription());
             area.setCaretPosition(0);
+
+            String fileName = getPosterFileName(movie.getTitle());
+
+            if (fileName != null) {
+                String path = "src/main/resources/posters/" + fileName;
+
+                ImageIcon icon = new ImageIcon(path);
+
+                Image image = icon.getImage().getScaledInstance(
+                        180, 260, Image.SCALE_SMOOTH);
+
+                catalogPoster.setIcon(new ImageIcon(image));
+            } else {
+                catalogPoster.setIcon(null);
+            }
         }
+    }
+
+    // возвращает имя файла постера для фильма
+    private String getPosterFileName(String title) {
+        String name = title.toLowerCase();
+
+        if (name.contains("амели")) return "amelie.jpg";
+        if (name.contains("зелёная миля")) return "green_mile.jpg";
+        if (name.contains("хатико")) return "hachi.jpg";
+        if (name.contains("интерстеллар")) return "interstellar.jpg";
+        if (name.contains("1+1")) return "one_plus_one.jpg";
+        if (name.contains("шрек")) return "shrek.jpg";
+        if (name.contains("остров проклятых")) return "shutter_island.jpg";
+        if (name.contains("левша")) return "southpaw.jpg";
+        if (name.contains("титаник")) return "titanic.jpg";
+        if (name.contains("волк с уолл-стрит")) return "wolf_of_wall_street.jpg";
+
+        return null;
     }
 
     // заполняет таблицу фильмами
@@ -543,15 +582,28 @@ public class MainWindow extends JFrame {
     }
 
     // таблица со списком + поле описания + кнопка снизу
-    private JPanel listWithDescription(JTable table, JTextArea area, JPanel buttons) {        table.getColumnModel().getColumn(0).setPreferredWidth(360);
+    private JPanel listWithDescription(JTable table, JTextArea area, JPanel buttons) {
+        table.getColumnModel().getColumn(0).setPreferredWidth(360);
 
         JPanel bottom = new JPanel(new BorderLayout(8, 8));
         bottom.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
-        bottom.add(new JScrollPane(area), BorderLayout.CENTER);
+
+        JPanel infoPanel = new JPanel(new BorderLayout(10, 0));
+        infoPanel.add(new JScrollPane(area), BorderLayout.CENTER);
+
+        // постер только в каталоге
+        if (table == catalogTable) {
+            catalogPoster.setHorizontalAlignment(SwingConstants.CENTER);
+            infoPanel.add(catalogPoster, BorderLayout.EAST);
+        }
+
+        bottom.add(infoPanel, BorderLayout.CENTER);
         bottom.add(buttons, BorderLayout.SOUTH);
+
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
         panel.add(bottom, BorderLayout.SOUTH);
+
         return panel;
     }
 
